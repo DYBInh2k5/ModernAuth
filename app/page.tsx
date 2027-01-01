@@ -165,6 +165,8 @@ export default function HomePage() {
           <Link href="/security" className="font-semibold text-neutral-800 dark:text-neutral-200 hover:underline">/security</Link>
           <span>•</span>
           <Link href="/admin" className="font-semibold text-neutral-800 dark:text-neutral-200 hover:underline">/admin</Link>
+          <span>•</span>
+          <Link href="/profile" className="font-semibold text-neutral-800 dark:text-neutral-200 hover:underline">/profile</Link>
         </div>
       </main>
     </div>

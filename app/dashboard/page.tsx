@@ -40,6 +40,13 @@ export default async function DashboardPage() {
           </Link>
           <div className="flex items-center gap-2.5">
             <Link
+              href="/profile"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            >
+              <User className="h-3.5 w-3.5 text-red-500" />
+              Hồ sơ
+            </Link>
+            <Link
               href="/security"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             >
