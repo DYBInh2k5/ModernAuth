@@ -3,6 +3,7 @@ import crypto from "crypto"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
+import { sendOtpEmail } from "@/lib/email"
 
 const sendOtpSchema = z.object({
   identifier: z.string().min(4),
@@ -39,6 +40,16 @@ export async function POST(request: NextRequest) {
         previewCode: type === "email" ? "123456" : "654321",
         mode: "preview",
       })
+    }
+
+    if (type === "email" && process.env.RESEND_API_KEY) {
+      const emailResult = await sendOtpEmail(identifier, code)
+      if (!emailResult.success) {
+        return NextResponse.json(
+          { message: "Không thể gửi email OTP qua Resend, vui lòng kiểm tra RESEND_API_KEY hoặc FROM_EMAIL" },
+          { status: 500 }
+        )
+      }
     }
 
     return NextResponse.json({
