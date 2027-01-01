@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { ArrowLeft, Loader2, Mail, Phone, Save, ShieldCheck, User } from "lucide-react"
 import { toast } from "sonner"
 import { BrandLogo } from "@/components/brand-logo"
@@ -115,9 +116,12 @@ export default function ProfilePage() {
             <form onSubmit={handleSave} className="space-y-5">
               <div className="flex items-center gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
                 {profile?.image ? (
-                  <img
+                  <Image
                     src={profile.image}
                     alt={profile.name || "Avatar"}
+                    width={64}
+                    height={64}
+                    unoptimized
                     className="h-16 w-16 rounded-2xl border border-neutral-200 dark:border-neutral-700 object-cover"
                   />
                 ) : (

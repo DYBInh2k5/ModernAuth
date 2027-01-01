@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import { getServerSession } from "next-auth"
 import { redirect } from "next/navigation"
 import { Activity, Calendar, CheckCircle2, KeyRound, Mail, Shield, ShieldCheck, User } from "lucide-react"
@@ -71,9 +72,12 @@ export default async function DashboardPage() {
         <div className="rounded-3xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white/85 dark:bg-neutral-900/80 backdrop-blur-xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {session.user.image ? (
-              <img
+              <Image
                 src={session.user.image}
                 alt={session.user.name || "Avatar"}
+                width={56}
+                height={56}
+                unoptimized
                 className="h-14 w-14 rounded-2xl border border-neutral-200 dark:border-neutral-700 object-cover"
               />
             ) : (
