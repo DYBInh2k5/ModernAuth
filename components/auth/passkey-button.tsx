@@ -1,6 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { Fingerprint, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 interface PublicKeyCredentialWithResponse extends PublicKeyCredential {
   response: AuthenticatorAttestationResponse
@@ -11,34 +13,31 @@ export function PasskeyButton() {
   const [isSupported, setIsSupported] = useState(false)
 
   useEffect(() => {
-    // Kiểm tra WebAuthn support
-    if (typeof window !== 'undefined' && window.PublicKeyCredential) {
+    if (typeof window !== "undefined" && window.PublicKeyCredential) {
       setIsSupported(true)
     }
   }, [])
 
   const handlePasskeyAuth = async () => {
     if (!isSupported) {
-      alert("Trình duyệt của bạn không hỗ trợ Passkey")
+      toast.error("Trình duyệt của bạn không hỗ trợ Passkey / WebAuthn")
       return
     }
 
     setIsLoading(true)
-    
+
     try {
-      // Tạo challenge từ server
       const challengeResponse = await fetch("/api/auth/passkey/challenge", {
         method: "POST",
       })
-      
+
       if (!challengeResponse.ok) {
         throw new Error("Không thể tạo challenge")
       }
-      
-      const { challenge, allowCredentials } = await challengeResponse.json()
-      
-      // Tạo credential
-      const credential = await navigator.credentials.create({
+
+      const { challenge } = await challengeResponse.json()
+
+      const credential = (await navigator.credentials.create({
         publicKey: {
           challenge: new Uint8Array(challenge),
           rp: {
@@ -61,15 +60,12 @@ export function PasskeyButton() {
           timeout: 60000,
           attestation: "direct",
         },
-      }) as PublicKeyCredentialWithResponse | null
+      })) as PublicKeyCredentialWithResponse | null
 
       if (credential) {
-        // Gửi credential đến server để xác thực
         const authResponse = await fetch("/api/auth/passkey/verify", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             credential: {
               id: credential.id,
@@ -84,28 +80,33 @@ export function PasskeyButton() {
         })
 
         if (authResponse.ok) {
+          toast.success("Xác thực Passkey thành công!")
           window.location.href = "/dashboard"
         } else {
           throw new Error("Xác thực thất bại")
         }
       }
-    } catch (error) {
-      console.error("Passkey error:", error)
-      alert("Có lỗi xảy ra với Passkey. Vui lòng thử lại.")
+    } catch {
+      toast.error("Xác thực Passkey bị hủy hoặc không khả dụng trên thiết bị này")
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <button 
-      className="flex h-12 w-12 items-center justify-center rounded-full text-primary/80 hover:bg-primary/10 transition-colors disabled:opacity-50"
+    <button
+      type="button"
       onClick={handlePasskeyAuth}
       disabled={!isSupported || isLoading}
-      title={isSupported ? "Đăng nhập với Passkey" : "Passkey không được hỗ trợ"}
+      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-800/50 py-2.5 px-4 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
     >
-      <span className="material-symbols-outlined text-4xl">
-        {isLoading ? "hourglass_empty" : isSupported ? "face" : "face_retouching_off"}
+      {isLoading ? (
+        <Loader2 className="h-4 w-4 animate-spin text-primary" />
+      ) : (
+        <Fingerprint className="h-4 w-4 text-primary" />
+      )}
+      <span>
+        {isSupported ? "Đăng nhập bằng Passkey / Sinh trắc học" : "Passkey không được hỗ trợ"}
       </span>
     </button>
   )

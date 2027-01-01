@@ -4,68 +4,71 @@ import React, { useState, useTransition } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Mail, Sparkles } from "lucide-react"
+import { CheckCircle2, Loader2, Mail, Sparkles } from "lucide-react"
+import { toast } from "sonner"
+import { useAuthTheme } from "@/components/auth/auth-theme-context"
 
 const magicLinkSchema = z.object({
   email: z.string().email("Email không hợp lệ"),
 })
 
-type MagicLinkForm = z.infer<typeof magicLinkSchema>
+type MagicLinkFormValues = z.infer<typeof magicLinkSchema>
 
 export function MagicLinkForm() {
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState("")
   const [isPending, startTransition] = useTransition()
+  const { preset } = useAuthTheme()
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<MagicLinkForm>({
+  } = useForm<MagicLinkFormValues>({
     resolver: zodResolver(magicLinkSchema),
   })
 
-  const onSubmit = (data: MagicLinkForm) => {
+  const onSubmit = (data: MagicLinkFormValues) => {
     startTransition(async () => {
       setError("")
       setSuccess(false)
-      
+
       try {
         const response = await fetch("/api/auth/magic-link", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: data.email }),
         })
 
         if (response.ok) {
           setSuccess(true)
+          toast.success("Magic Link đã được gửi đến email của bạn!")
         } else {
           const errorData = await response.json()
-          setError(errorData.message || "Có lỗi xảy ra khi gửi Magic Link")
+          const msg = errorData.message || "Có lỗi xảy ra khi gửi Magic Link"
+          setError(msg)
+          toast.error(msg)
         }
-      } catch (error) {
-        setError("Có lỗi xảy ra, vui lòng thử lại")
+      } catch {
+        const msg = "Có lỗi xảy ra, vui lòng thử lại"
+        setError(msg)
+        toast.error(msg)
       }
     })
   }
 
   if (success) {
     return (
-      <div className="text-center space-y-4">
-        <div className="w-16 h-16 mx-auto bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center">
-          <Mail className="w-8 h-8 text-green-600" />
+      <div className="text-center space-y-4 py-4 animate-in fade-in zoom-in-95">
+        <div className="w-14 h-14 mx-auto bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-500">
+          <CheckCircle2 className="w-8 h-8" />
         </div>
-        <div>
-          <h3 className="text-lg font-semibold text-white mb-2">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
             Magic Link đã được gửi!
           </h3>
-          <p className="text-white/80 text-sm">
-            Kiểm tra email của bạn và nhấp vào link để đăng nhập.
+          <p className="text-neutral-500 dark:text-neutral-400 text-xs leading-relaxed">
+            Kiểm tra hộp thư đến của bạn và nhấp vào liên kết để đăng nhập tự động.
           </p>
         </div>
       </div>
@@ -74,42 +77,51 @@ export function MagicLinkForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email" className="text-white">
-          Email
-        </Label>
+      <div className="space-y-1.5">
+        <label htmlFor="magic-email" className="text-neutral-800 dark:text-neutral-200 text-sm font-medium">
+          Địa chỉ Email
+        </label>
         <div className="relative">
-          <Mail className="absolute left-3 top-3 h-4 w-4 text-white/60" />
-          <Input
-            id="email"
+          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+          <input
+            id="magic-email"
             type="email"
-            placeholder="your@email.com"
-            className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-white/60"
+            placeholder="name@company.com"
+            className={`form-input pl-10 ${preset.ringClass}`}
             {...register("email")}
           />
         </div>
         {errors.email && (
-          <p className="text-red-300 text-sm">{errors.email.message}</p>
+          <p className="text-red-500 text-xs font-medium">{errors.email.message}</p>
         )}
       </div>
 
       {error && (
-        <div className="bg-red-500/20 border border-red-500/30 rounded-md p-3">
-          <p className="text-red-300 text-sm">{error}</p>
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl px-3.5 py-2.5">
+          <p className="text-red-600 dark:text-red-400 text-xs font-medium">{error}</p>
         </div>
       )}
 
-      <Button
+      <button
         type="submit"
-        className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:from-purple-600 hover:to-pink-600"
         disabled={isPending}
+        className={`flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r ${preset.buttonGradient} py-3 px-5 text-sm font-semibold text-white shadow-lg transition-all hover:-translate-y-0.5 disabled:opacity-60`}
       >
-        <Sparkles className="w-4 h-4 mr-2" />
-        {isPending ? "Đang gửi..." : "Gửi Magic Link"}
-      </Button>
+        {isPending ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Đang gửi Magic Link...
+          </>
+        ) : (
+          <>
+            <Sparkles className="h-4 w-4" />
+            Gửi Magic Link
+          </>
+        )}
+      </button>
 
-      <p className="text-white/60 text-xs text-center">
-        Magic Link sẽ hết hạn sau 24 giờ
+      <p className="text-neutral-500 dark:text-neutral-400 text-xs text-center">
+        Liên kết đăng nhập một chạm sẽ hết hạn sau 24 giờ.
       </p>
     </form>
   )
